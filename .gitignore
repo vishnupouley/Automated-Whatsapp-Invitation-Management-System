@@ -12,6 +12,7 @@ __pycache__/
 
 # Logs
 *.log
+wa_session_playwright
 
 # Database
 db.sqlite3
