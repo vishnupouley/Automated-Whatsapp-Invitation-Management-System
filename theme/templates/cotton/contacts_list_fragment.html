@@ -1,0 +1,10 @@
+<div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
+    {% for contact in contacts %}
+        <c-contact-card :contact="contact" />
+    {% empty %}
+    <div class="col-span-full text-center py-12 bg-base-300/40 rounded-xl border border-dashed border-base-content/20">
+        <p class="text-xl opacity-40 font-semibold">No contacts registered inside index file records.</p>
+        <p class="text-xs opacity-30 mt-1">Click "Add Contact" or load an Excel sheet to begin mapping contacts.</p>
+    </div>
+    {% endfor %}
+</div>

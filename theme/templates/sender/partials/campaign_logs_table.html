@@ -1,0 +1,41 @@
+<div class="overflow-x-auto w-full max-h-[450px] custom-scrollbar">
+    <table class="table table-zebra w-full bg-base-300/40 rounded-xl border border-base-100">
+        <thead class="bg-base-300 text-secondary sticky top-0 z-10 shadow-sm">
+            <tr>
+                <th class="bg-base-300">Recipient Name</th>
+                <th class="bg-base-300">Phone Number</th>
+                <th class="bg-base-300 text-center">Execution Status</th>
+                <th class="bg-base-300">Execution Info / Timestamp</th>
+            </tr>
+        </thead>
+
+        <tbody>
+            {% for log in logs %}
+            <tr class="hover:bg-base-100/50 transition-all duration-200">
+                <td class="font-bold text-base-content tracking-wide">{{ log.contact_name }}</td>
+                <td class="font-mono text-sm text-neutral-content/80">{{ log.contact_phone }}</td>
+                <td class="text-center">
+                    <c-status-badge status="{{ log.status }}" error="{{ log.error_message|default:'' }}" />
+                </td>
+                <td class="text-xs">
+                    {% if log.status == 'sent' and log.sent_at %}
+                        <span class="font-mono text-accent opacity-90">{{ log.sent_at|date:"M d, Y - H:i:s" }}</span>
+                    {% elif log.error_message %}
+                        <span class="text-error font-semibold italic bg-error/10 px-2 py-1 rounded border border-error/20" title="{{ log.error_message }}">
+                            {{ log.error_message|truncatechars:45 }}
+                        </span>
+                    {% else %}
+                        <span class="opacity-30">—</span>
+                    {% endif %}
+                </td>
+            </tr>
+            {% empty %}
+            <tr>
+                <td colspan="4" class="text-center py-12">
+                    <p class="text-lg opacity-40">No transmission metrics tracked for this process queue.</p>
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>

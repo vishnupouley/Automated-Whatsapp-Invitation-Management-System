@@ -1,0 +1,17 @@
+# Dependencies
+node_modules/
+
+# Environment variables
+.venv/
+.idea/
+.env
+
+# Python
+__pycache__/
+*.pyc
+
+# Logs
+*.log
+
+# Database
+db.sqlite3

@@ -1,0 +1,13 @@
+<c-vars status="" error="" />
+{% if status == 'sent' %}
+    <div class="badge badge-success font-semibold px-3 py-2 gap-1 shadow-[0_0_10px_rgba(0,255,150,0.2)]">
+        <span class="w-1.5 h-1.5 rounded-full bg-emerald-300 animate-pulse"></span>
+        Sent
+    </div>
+{% elif status == 'pending' %}
+    <div class="badge badge-warning font-semibold px-3 py-2 gap-1 animate-pulse">Awaiting</div>
+{% elif status == 'no_whatsapp' %}
+    <div class="badge badge-error badge-outline font-semibold px-3 py-2 text-xs">No WA Account</div>
+{% else %}
+    <div class="badge badge-error font-semibold px-3 py-2 gap-1 shadow-[0_0_10px_rgba(255,0,100,0.2)]" title="{{ error }}">Failed</div>
+{% endif %}

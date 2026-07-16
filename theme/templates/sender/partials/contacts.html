@@ -1,0 +1,103 @@
+<div class="space-y-6"
+     x-data="{
+        search: '',
+        showDeleteModal: false,
+        showAddModal: false,
+        showEditModal: false,
+        showHistoryModal: false,
+        selectedContact: null,
+        selectedContactName: ''
+     }"
+     hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}'> <div class="flex flex-col md:flex-row justify-between items-center gap-4 bg-base-200 p-4 rounded-xl border border-primary/10">
+        <div>
+            <h2 class="text-3xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-accent to-primary">Contact Directory</h2>
+            <p class="text-xs text-neutral-content/60 mt-0.5">Manage and organize recipients alphabetically</p>
+        </div>
+        <div class="flex flex-wrap gap-3 items-center w-full md:w-auto">
+            <input type="text" x-model="search" placeholder="Search name or number..." class="input input-bordered input-primary w-full md:w-64 bg-base-300" />
+
+            <button class="btn btn-secondary btn-sm md:btn-md" @click="$refs.excelInput.click()">
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 mr-1" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v1m-4-8l-4-4m0 0L8 8m4-4v12" /></svg>
+                Import Excel
+            </button>
+
+            <button class="btn btn-primary btn-sm md:btn-md" @click="showAddModal = true">
+                + Add Contact
+            </button>
+        </div>
+
+        <form id="excel-upload-form" class="hidden">
+            {% csrf_token %}
+            <input type="file" x-ref="excelInput" name="excel_file" accept=".xlsx, .xls"
+                   hx-post="/contacts/import/"
+                   hx-encoding="multipart/form-data"
+                   hx-target="#contacts-grid-container"
+                   @change="if($el.files.length) htmx.trigger($el, 'submit-excel')"/>
+        </form>
+    </div>
+
+    <div id="alerts-feedback-container"></div>
+
+    <div id="contacts-grid-container">
+        <c-contacts-list-fragment :contacts="contacts"></c-contacts-list-fragment>
+    </div>
+
+    <dialog class="modal" :class="showAddModal ? 'modal-open' : ''">
+        <div class="modal-box border border-primary bg-base-200 shadow-2xl">
+            <h3 class="font-bold text-xl text-primary mb-4">Add Individual Contact</h3>
+            <form hx-post="/contacts/add/" hx-target="#contacts-grid-container" @submit.prevent="showAddModal = false">
+                {% csrf_token %}
+                <div class="space-y-4">
+                    <div class="form-control">
+                        <label class="label"><span class="label-text">Contact Full Name</span></label>
+                        <input type="text" name="name" required placeholder="Jane Doe" class="input input-bordered bg-base-300 w-full" />
+                    </div>
+                    <div class="form-control">
+                        <label class="label"><span class="label-text">WhatsApp Phone Number</span></label>
+                        <input type="text" name="phone_number" required placeholder="+919876543210" class="input input-bordered bg-base-300 w-full" />
+                    </div>
+                </div>
+                <div class="modal-action mt-6">
+                    <button type="submit" class="btn btn-primary">Save Member</button>
+                    <button type="button" class="btn" @click="showAddModal = false">Cancel</button>
+                </div>
+            </form>
+        </div>
+    </dialog>
+
+    <dialog class="modal" :class="showEditModal ? 'modal-open' : ''">
+        <div id="edit-form-injection-target" class="modal-box border border-warning bg-base-200 shadow-2xl">
+            <div class="flex justify-center p-6"><span class="loading loading-spinner loading-lg text-warning"></span></div>
+        </div>
+    </dialog>
+
+    <dialog class="modal" :class="showDeleteModal ? 'modal-open' : ''" >
+        <div class="modal-box border border-error bg-base-200 shadow-xl">
+            <h3 class="font-bold text-lg text-error flex items-center gap-2">
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6 animate-bounce" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" /></svg>
+                Confirm System Deletion
+            </h3>
+            <p class="py-4 text-sm">Are you sure you want to drop contact "<span class="font-bold text-base-content" x-text="selectedContactName"></span>" permanently out of the database mapping register?</p>
+            <div class="modal-action">
+                <button class="btn btn-error shadow-lg"
+                        @click="htmx.ajax('DELETE', '/contacts/delete/' + selectedContact + '/', {
+                            target: '#contacts-grid-container',
+                            headers: {'X-CSRFToken': '{{ csrf_token }}'}
+                        }); showDeleteModal = false;">
+                    Yes, Drop Table Record
+                </button>
+                <button class="btn btn-ghost" @click="showDeleteModal = false">Cancel</button>
+            </div>
+        </div>
+    </dialog>
+
+    <dialog class="modal" :class="showHistoryModal ? 'modal-open' : ''">
+        <div class="modal-box w-11/12 max-w-3xl border border-info bg-base-200 shadow-2xl relative">
+            <button class="btn btn-sm btn-circle btn-ghost absolute right-3 top-3 text-error" @click="showHistoryModal = false">✕</button>
+            <h3 class="font-bold text-xl text-info mb-4">Invitation Transmission Logs</h3>
+            <div id="history-table-injection-target" class="min-h-[150px]">
+                <div class="flex justify-center p-6"><span class="loading loading-spinner loading-lg text-info"></span></div>
+            </div>
+        </div>
+    </dialog>
+</div>

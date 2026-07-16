@@ -1,0 +1,88 @@
+<div class="space-y-6"
+     {% if not stats.is_completed %}
+     hx-get="/process/live/{{ campaign.id }}/"
+     hx-trigger="every 1.5s"
+     hx-swap="outerHTML"
+     {% endif %}>
+
+    <div class="flex flex-col md:flex-row justify-between items-start md:items-center p-6 bg-base-200 rounded-2xl border border-primary/10 gap-4">
+        <div>
+            <div class="flex items-center gap-3">
+                <h2 class="text-2xl font-black tracking-tight text-base-content">Campaign Tracking Dashboard</h2>
+                {% if not stats.is_completed %}
+                    <span class="badge badge-primary badge-sm animate-pulse font-bold tracking-wider px-2">PROCESSING</span>
+                {% else %}
+                    <span class="badge badge-success badge-sm font-bold tracking-wider px-2 shadow-sm">COMPLETED</span>
+                {% endif %}
+            </div>
+            <p class="text-xs text-neutral-content/60 mt-1 font-mono">Campaign ID Reference Token: #{{ campaign.id }}</p>
+        </div>
+
+        <div class="flex items-center gap-3 w-full md:w-auto">
+            <button class="btn btn-outline btn-sm font-semibold flex-1 md:flex-none"
+                    hx-get="/process/"
+                    hx-target="#main-content" hx-push-url="true">
+                Return to Process
+            </button>
+            <button class="btn btn-neutral btn-sm font-semibold flex-1 md:flex-none"
+                    hx-get="/reports/"
+                    hx-target="#main-content" hx-push-url="true">
+                Go to Reports Page →
+            </button>
+        </div>
+    </div>
+
+    <div class="bg-base-100 border border-base-300 p-6 rounded-2xl shadow-sm space-y-3">
+        <div class="flex justify-between items-center text-sm font-bold">
+            <span class="text-neutral-content/70">Transmission Complete Index:</span>
+            <span class="font-mono text-primary text-base">{{ stats.progress }}%</span>
+        </div>
+        <progress class="progress progress-primary w-full h-3 transition-all duration-300 shadow-inner" value="{{ stats.progress }}" max="100"></progress>
+    </div>
+
+    <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <c-stat-card title="Total Targets" :value="stats.total" color="primary" desc="Total payload targets selected" />
+        <c-stat-card title="Sent Successfully" :value="stats.sent" color="success" desc="Delivered cleanly to device" />
+        <c-stat-card title="Failed Delivery" :value="stats.failed" color="error" desc="Bypassed or rejected lines" />
+        <c-stat-card title="Remaining Queue" :value="stats.pending" color="warning" desc="Awaiting automation hook" :pulse="not stats.is_completed" />
+    </div>
+
+    {% if stats.is_completed %}
+    <div class="alert alert-success shadow-md bg-gradient-to-r from-success/20 to-base-200 border border-success/30 p-6 flex flex-col md:flex-row items-center justify-between text-left gap-4 animate-fadeIn">
+        <div class="flex items-start gap-4">
+            <div class="p-3 bg-success text-success-content rounded-xl shadow-md hidden sm:block">
+                <svg xmlns="http://www.w3.org/2000/svg" class="stroke-current shrink-0 h-6 w-6" fill="none" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+                </svg>
+            </div>
+            <div>
+                <h4 class="font-extrabold text-lg text-success-content">Transmission Sequence Executed Safely!</h4>
+                <p class="text-sm opacity-80 mt-0.5">
+                    The background automation engine successfully processed all <span class="font-bold font-mono">{{ stats.total }}</span> target files.
+                    Out of these, <span class="font-bold font-mono text-success">{{ stats.sent }}</span> messages were verified on WhatsApp, while
+                    <span class="font-bold font-mono text-error">{{ stats.failed }}</span> logs returned connection errors.
+                </p>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+    <div class="collapse collapse-arrow bg-base-200 border border-base-300 rounded-2xl">
+        <input type="checkbox" checked />
+        <div class="collapse-title text-sm font-bold tracking-tight text-neutral-content/80 uppercase">
+            Active Campaign Message Content
+        </div>
+        <div class="collapse-content text-sm space-y-3">
+            <div class="bg-base-300 p-4 rounded-xl font-mono text-xs whitespace-pre-wrap leading-relaxed select-all border border-base-100">
+                {{ campaign.message }}
+            </div>
+            {% if campaign.image_name %}
+            <div class="text-xs text-neutral-content/50 flex items-center gap-1.5 font-medium">
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-primary" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" /></svg>
+                Media Attachment Included: <span class="underline text-primary font-mono select-all">{{ campaign.image_name }}</span>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+
+</div>
