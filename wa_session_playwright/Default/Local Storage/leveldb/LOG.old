@@ -1,6 +1,0 @@
-2026/06/24-20:54:22.308 2b4bb Reusing MANIFEST /home/vishnu-vardhan/Documents/Python-Program/Gemini-whatsapp-system-prompt/wa_session_playwright/Default/Local Storage/leveldb/MANIFEST-000001
-2026/06/24-20:54:22.311 2b4bb Recovering log #3
-2026/06/24-20:54:22.312 2b4bb Reusing old log /home/vishnu-vardhan/Documents/Python-Program/Gemini-whatsapp-system-prompt/wa_session_playwright/Default/Local Storage/leveldb/000003.log 
-2026/06/24-20:54:31.198 2b4be Level-0 table #5: started
-2026/06/24-20:54:31.211 2b4be Level-0 table #5: 20613 bytes OK
-2026/06/24-20:54:31.212 2b4be Delete type=0 #3

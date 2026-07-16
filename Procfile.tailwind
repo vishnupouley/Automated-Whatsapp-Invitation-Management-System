@@ -1,3 +1,0 @@
-django: python manage.py runserver
-tailwind: python manage.py tailwind start
-celery: celery -A whatsapp_system worker --loglevel=info --pool=solo
