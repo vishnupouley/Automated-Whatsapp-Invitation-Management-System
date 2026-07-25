@@ -1,0 +1,36 @@
+<div class="overflow-x-auto w-full max-h-[350px] custom-scrollbar rounded-lg border border-base-300">
+    <table class="table table-zebra w-full bg-base-300/50">
+        <thead class="bg-base-300 text-info sticky top-0 z-10 shadow-sm">
+            <tr>
+                <th class="bg-base-300">Campaign Instance</th>
+                <th class="bg-base-300">Date & Execution Time</th>
+                <th class="bg-base-300 text-center">Status</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for log in logs %}
+            <tr class="hover:bg-base-100/40 transition-colors duration-150">
+                <td class="font-bold text-sm text-base-content/90">{{ log.campaign_title }}</td>
+                <td class="font-mono text-xs opacity-75">
+                    {% if log.sent_at %}{{ log.sent_at|date:"M d, Y - H:i:s" }}{% else %}—{% endif %}
+                </td>
+                <td class="text-center">
+                    {% if log.status == 'sent' %}
+                        <div class="badge badge-success font-semibold px-2 py-1 text-xs">Passed</div>
+                    {% elif log.status == 'pending' %}
+                        <div class="badge badge-warning font-semibold px-2 py-1 text-xs">Pending</div>
+                    {% else %}
+                        <div class="badge badge-error font-semibold px-2 py-1 text-xs" title="{{ log.error_message }}">Failed</div>
+                    {% endif %}
+                </td>
+            </tr>
+            {% empty %}
+            <tr>
+                <td colspan="3" class="text-center py-8 text-sm opacity-40 italic">
+                    This contact has not received any broadcast invitations yet.
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>

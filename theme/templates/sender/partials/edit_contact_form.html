@@ -1,0 +1,17 @@
+<h3 class="font-bold text-xl text-warning mb-4">Modify Contact Attributes</h3>
+<form hx-post="/contacts/edit/{{ contact.id }}/" hx-target="#contacts-grid-container" @submit.prevent="showEditModal = false" hx-headers="{'X-CSRFToken': '{{ csrf_token }}'}">
+    <div class="space-y-4">
+        <div class="form-control">
+            <label class="label"><span class="label-text">Updated Full Name</span></label>
+            <input type="text" name="name" value="{{ contact.name }}" required class="input input-bordered bg-base-300 w-full" />
+        </div>
+        <div class="form-control">
+            <label class="label"><span class="label-text">WhatsApp Phone Identification</span></label>
+            <input type="text" name="phone_number" value="{{ contact.phone_number }}" required class="input input-bordered bg-base-300 w-full" />
+        </div>
+    </div>
+    <div class="modal-action mt-6">
+        <button type="submit" class="btn btn-warning shadow-lg">Save Parameters</button>
+        <button type="button" class="btn btn-ghost" @click="showEditModal = false">Discard</button>
+    </div>
+</form>

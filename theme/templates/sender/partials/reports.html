@@ -1,0 +1,144 @@
+<div class="space-y-6" x-data="reportManager()" hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}'>
+    <!-- Header + filters -->
+    <div class="glass rounded-2xl p-6 flex flex-col lg:flex-row justify-between lg:items-end gap-4 border border-secondary/15">
+        <div>
+            <h2 class="text-3xl font-black text-transparent bg-clip-text bg-gradient-to-r from-secondary to-primary drop-shadow">Campaign Reports</h2>
+            <p class="text-sm opacity-60 mt-1">Review past broadcast logs and delivery metrics.</p>
+        </div>
+
+        <form class="flex flex-wrap gap-3 items-end"
+              hx-get="/reports/" hx-target="#main-content" hx-push-url="true"
+              hx-trigger="submit, change delay:300ms, keyup changed delay:400ms from:input[name='search']">
+            <label class="form-control">
+                <span class="label-text text-xs opacity-70 mb-1">Search title</span>
+                <input type="text" name="search" value="{{ filter.search }}" placeholder="Search campaigns..." class="input input-bordered input-primary w-52 bg-base-300/60" />
+            </label>
+            <label class="form-control">
+                <span class="label-text text-xs opacity-70 mb-1">From</span>
+                <input type="date" name="date_from" value="{{ filter.date_from|date:'Y-m-d' }}" class="input input-bordered input-secondary bg-base-300/60" />
+            </label>
+            <label class="form-control">
+                <span class="label-text text-xs opacity-70 mb-1">To</span>
+                <input type="date" name="date_to" value="{{ filter.date_to|date:'Y-m-d' }}" class="input input-bordered input-secondary bg-base-300/60" />
+            </label>
+        </form>
+    </div>
+
+    <!-- Table -->
+    <div class="overflow-x-auto glass rounded-2xl shadow-xl border border-base-content/5">
+        <table class="table w-full">
+            <thead class="text-primary/90 text-sm uppercase tracking-wider">
+                <tr class="border-base-content/10">
+                    <th>Date &amp; Time (IST)</th>
+                    <th>Campaign Title</th>
+                    <th>Status</th>
+                    <th class="text-center">Action</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for campaign in campaigns %}
+                <tr class="border-base-content/5 hover:bg-base-content/5 transition-colors">
+                    <td class="font-mono text-sm opacity-80">{{ campaign.created_at|date:"M d, Y · H:i" }}</td>
+                    <td class="font-semibold">{{ campaign.title }}</td>
+                    <td>
+                        <div class="badge {% if campaign.status == 'completed' %}badge-success{% else %}badge-warning animate-pulse{% endif %} badge-outline gap-1">
+                            {{ campaign.status|title }}
+                        </div>
+                    </td>
+                    <td class="text-center">
+                        <button class="btn btn-sm btn-accent btn-outline gap-1 hover:shadow-[0_0_14px_rgba(0,255,163,0.5)] transition-all"
+                                @click="openModal({{ campaign.id }}, '{{ campaign.title|escapejs }}')">
+                            <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>
+                            View Details
+                        </button>
+                    </td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="4" class="text-center py-12 text-xl opacity-40">No campaigns found.</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    <!-- Pagination -->
+    {% if page_info.num_pages > 1 %}
+    <div class="flex justify-center mt-6">
+        <div class="join border border-primary/30 shadow-lg">
+            <button class="join-item btn btn-sm bg-base-200 hover:bg-primary hover:text-white {% if not page_info.has_previous %}btn-disabled{% endif %}"
+                    {% if page_info.has_previous %}hx-get="/reports/?search={{ filter.search|urlencode }}&date_from={{ filter.date_from|date:'Y-m-d' }}&date_to={{ filter.date_to|date:'Y-m-d' }}&page={{ page_info.previous_page }}" hx-target="#main-content" hx-push-url="true"{% endif %}>«</button>
+            {% for p in page_info.page_range %}
+                {% if p %}
+                <button class="join-item btn btn-sm {% if p == page_info.page %}btn-primary{% else %}bg-base-200 hover:bg-primary hover:text-white{% endif %}"
+                        hx-get="/reports/?search={{ filter.search|urlencode }}&date_from={{ filter.date_from|date:'Y-m-d' }}&date_to={{ filter.date_to|date:'Y-m-d' }}&page={{ p }}" hx-target="#main-content" hx-push-url="true">{{ p }}</button>
+                {% else %}
+                <button class="join-item btn btn-sm bg-base-200 btn-disabled">…</button>
+                {% endif %}
+            {% endfor %}
+            <button class="join-item btn btn-sm bg-base-200 hover:bg-primary hover:text-white {% if not page_info.has_next %}btn-disabled{% endif %}"
+                    {% if page_info.has_next %}hx-get="/reports/?search={{ filter.search|urlencode }}&date_from={{ filter.date_from|date:'Y-m-d' }}&date_to={{ filter.date_to|date:'Y-m-d' }}&page={{ page_info.next_page }}" hx-target="#main-content" hx-push-url="true"{% endif %}>»</button>
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- Detail modal -->
+    <dialog class="modal" :class="activeModal ? 'modal-open' : ''">
+        <div class="modal-box w-11/12 max-w-5xl glass border border-secondary/40 shadow-[0_0_40px_rgba(255,61,184,0.18)]">
+            <button class="btn btn-sm btn-circle btn-ghost absolute right-3 top-3 text-error hover:bg-error/10" @click="activeModal = false">✕</button>
+
+            <div class="flex justify-between items-center mb-6 border-b border-primary/20 pb-4 pr-10">
+                <div class="flex items-center gap-3 flex-wrap">
+                    <span class="text-xs font-mono text-secondary/70" x-text="'Campaign #' + currentCampaignId"></span>
+                    <h3 class="font-black text-2xl text-transparent bg-clip-text bg-gradient-to-r from-primary to-secondary" x-show="!isEditingTitle" x-text="currentTitle"></h3>
+                    <input type="text" x-show="isEditingTitle" x-model="currentTitle" class="input input-bordered input-primary input-sm text-xl font-bold" @keydown.enter.prevent="toggleTitleEdit()" />
+                    <button class="btn btn-xs btn-ghost text-secondary gap-1" @click="toggleTitleEdit()">
+                        <span x-text="isEditingTitle ? '💾 Save' : '✏ Edit'"></span>
+                    </button>
+                </div>
+            </div>
+
+            <div id="modal-log-content" class="min-h-[200px] flex items-center justify-center">
+                <span class="loading loading-bars loading-lg text-secondary"></span>
+            </div>
+        </div>
+        <form method="dialog" class="modal-backdrop bg-black/60" @click="activeModal = false">
+            <button>close</button>
+        </form>
+    </dialog>
+</div>
+
+<script>
+    // Defined as a plain global so it works whether this fragment arrives via a
+    // full page load or an HTMX swap (Alpine's alpine:init only fires once).
+    function reportManager() {
+        return {
+            activeModal: false,
+            currentCampaignId: null,
+            currentTitle: '',
+            isEditingTitle: false,
+
+            openModal(id, title) {
+                this.currentCampaignId = id;
+                this.currentTitle = title;
+                this.isEditingTitle = false;
+                this.activeModal = true;
+                htmx.ajax('GET', '/reports/logs/' + id + '/', '#modal-log-content');
+            },
+
+            toggleTitleEdit() {
+                if (this.isEditingTitle) {
+                    const body = new FormData();
+                    body.append('title', this.currentTitle);
+                    body.append('csrfmiddlewaretoken', '{{ csrf_token }}');
+                    fetch('/reports/title/' + this.currentCampaignId + '/', {
+                        method: 'POST',
+                        headers: { 'X-CSRFToken': '{{ csrf_token }}' },
+                        body: body
+                    }).then(r => r.text()).then(t => { this.currentTitle = t.trim(); });
+                }
+                this.isEditingTitle = !this.isEditingTitle;
+            }
+        };
+    }
+</script>
