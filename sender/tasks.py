@@ -55,6 +55,32 @@ SEL_SENT_TICK = (
 )
 
 
+async def _set_contenteditable(locator, text: str) -> None:
+    """Set text on a WhatsApp Web contenteditable div.
+
+    WhatsApp Web overlays an intercepting ``<div>`` on top of the actual
+    contenteditable field, which causes Playwright's actionability checks
+    (``click`` / ``fill``) to time out.  This helper bypasses the overlay by
+    dispatching the input event directly via JavaScript.
+
+    WhatsApp's ``lexical`` editor may ignore synthetic events that have
+    ``isTrusted: false``, so after the JS dispatch we type + delete a space
+    character as a real trusted-event fallback to nudge the UI.
+    """
+    await locator.evaluate(
+        """(el, txt) => {
+            el.focus();
+            el.innerText = txt;
+            el.dispatchEvent(new Event("input", { bubbles: true, cancelable: true }));
+        }""",
+        text,
+    )
+    # Fallback: type a space then delete it so WhatsApp's lexical editor
+    # receives a *trusted* input event and picks up the new value.
+    await locator.page.keyboard.type(" ")
+    await locator.page.keyboard.press("Backspace")
+
+
 async def send_whatsapp_message(page, name, phone, message, image_path):
     """Send one message (+ optional image) to ``phone`` on WhatsApp Web.
 
@@ -79,22 +105,20 @@ async def send_whatsapp_message(page, name, phone, message, image_path):
             return "no_whatsapp", "Number not on WhatsApp"
 
         if image_path:
-            # Attach -> pick image -> (optional caption) -> send.
-            await page.locator(SEL_ATTACH).first.click()
+            # Attach -> pick image -> type caption (bypass overlay) -> send.
+            await page.locator(SEL_ATTACH).first.click(force=True)
             await page.locator(SEL_IMAGE_INPUT).first.set_input_files(image_path)
             caption = page.locator(SEL_CAPTION).first
             await caption.wait_for(timeout=20000)
             if message:
-                await caption.click()
-                await caption.fill(message)
+                await _set_contenteditable(caption, message)
             send_btn = page.locator(SEL_SEND_BTN).first
             await send_btn.wait_for(timeout=20000)
-            await send_btn.click()
+            await send_btn.click(force=True)
         else:
             box = page.locator(SEL_CHAT_INPUT).first
-            await box.click()
-            await box.fill(message)
-            await box.press("Enter")
+            await _set_contenteditable(box, message)
+            await page.keyboard.press("Enter")
 
         # Confirm the message actually entered the chat (a status tick shows up).
         try:
@@ -104,6 +128,8 @@ async def send_whatsapp_message(page, name, phone, message, image_path):
 
         logger.info("  ✓ delivered to %s (%s)", name, phone)
         return "sent", ""
+    except asyncio.CancelledError:
+        raise
     except Exception as e:  # noqa: BLE001 - record any failure on the log
         logger.exception("  ✗ failed for %s (%s): %s", name, phone, e)
         return "failed", str(e)

@@ -1,7 +1,7 @@
 <div id="live-stats-container" class="space-y-8"
      {% if stats.pending > 0 %}
      hx-get="/reports/stats/{{ campaign.id }}/"
-     hx-trigger="every 2s"
+     hx-trigger="every 2s[!document.hidden]"
      hx-swap="outerHTML"
      {% endif %}>
 
@@ -12,7 +12,7 @@
         <p class="text-accent tracking-widest">CAMPAIGN ID: #{{ campaign.id }}</p>
     </div>
 
-    <div class="stats shadow-2xl bg-base-200 w-full border border-primary/20">
+    <div class="stats shadow-2xl bg-base-200 w-full border border-primary/20 stats-horizontal">
         <div class="stat place-items-center">
             <div class="stat-title text-base-content/70">Total Selected</div>
             <div class="stat-value text-5xl">{{ stats.total }}</div>
@@ -26,9 +26,15 @@
         </div>
 
         <div class="stat place-items-center">
-            <div class="stat-title text-error">Failed / Invalid</div>
+            <div class="stat-title text-error">Failed Delivery</div>
             <div class="stat-value text-error text-5xl">{{ stats.failed }}</div>
-            <div class="stat-desc mt-2 text-error">Requires attention</div>
+            <div class="stat-desc mt-2 text-error">Technical errors</div>
+        </div>
+
+        <div class="stat place-items-center">
+            <div class="stat-title text-neutral-content/70">Not on WhatsApp</div>
+            <div class="stat-value text-neutral-content text-5xl">{{ stats.no_whatsapp }}</div>
+            <div class="stat-desc mt-2 text-neutral-content/70">Unreachable numbers</div>
         </div>
 
         <div class="stat place-items-center">

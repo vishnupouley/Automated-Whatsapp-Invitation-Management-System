@@ -1,7 +1,7 @@
 <div class="space-y-6"
      {% if not stats.is_completed %}
      hx-get="/process/live/{{ campaign.id }}/"
-     hx-trigger="every 1.5s"
+     hx-trigger="every 1.5s[!document.hidden]"
      hx-swap="outerHTML"
      {% endif %}>
 
@@ -40,10 +40,11 @@
         <progress class="progress progress-primary w-full h-3 transition-all duration-300 shadow-inner" value="{{ stats.progress }}" max="100"></progress>
     </div>
 
-    <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+    <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
         <c-stat-card title="Total Targets" :value="stats.total" color="primary" desc="Total payload targets selected" />
         <c-stat-card title="Sent Successfully" :value="stats.sent" color="success" desc="Delivered cleanly to device" />
-        <c-stat-card title="Failed Delivery" :value="stats.failed" color="error" desc="Bypassed or rejected lines" />
+        <c-stat-card title="Failed Delivery" :value="stats.failed" color="error" desc="Technical errors" />
+        <c-stat-card title="No WhatsApp" :value="stats.no_whatsapp" color="neutral" desc="Number not on WhatsApp" />
         <c-stat-card title="Remaining Queue" :value="stats.pending" color="warning" desc="Awaiting automation hook" :pulse="not stats.is_completed" />
     </div>
 
@@ -59,8 +60,9 @@
                 <h4 class="font-extrabold text-lg text-success-content">Transmission Sequence Executed Safely!</h4>
                 <p class="text-sm opacity-80 mt-0.5">
                     The background automation engine successfully processed all <span class="font-bold font-mono">{{ stats.total }}</span> target files.
-                    Out of these, <span class="font-bold font-mono text-success">{{ stats.sent }}</span> messages were verified on WhatsApp, while
-                    <span class="font-bold font-mono text-error">{{ stats.failed }}</span> logs returned connection errors.
+                    Out of these, <span class="font-bold font-mono text-success">{{ stats.sent }}</span> messages were verified on WhatsApp,
+                    <span class="font-bold font-mono text-error">{{ stats.failed }}</span> logs returned connection errors,
+                    and <span class="font-bold font-mono text-neutral-content">{{ stats.no_whatsapp }}</span> numbers were not registered on WhatsApp.
                 </p>
             </div>
         </div>

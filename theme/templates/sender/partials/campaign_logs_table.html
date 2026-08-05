@@ -17,13 +17,41 @@
                 <td class="text-center">
                     <c-status-badge status="{{ log.status }}" error="{{ log.error_message|default:'' }}" />
                 </td>
-                <td class="text-xs">
+                <td class="text-xs max-w-[280px]"
+                    x-data="{ expanded: false }">
                     {% if log.status == 'sent' and log.sent_at %}
                         <span class="font-mono text-accent opacity-90">{{ log.sent_at|date:"M d, Y - H:i:s" }}</span>
                     {% elif log.error_message %}
-                        <span class="text-error font-semibold italic bg-error/10 px-2 py-1 rounded border border-error/20" title="{{ log.error_message }}">
-                            {{ log.error_message|truncatechars:45 }}
-                        </span>
+                        <div class="relative">
+                            {# --- Collapsed: human-friendly summary --- #}
+                            <div x-show="!expanded" class="flex items-center gap-1">
+                                <span class="text-error text-[11px] font-medium bg-error/10 px-2.5 py-1.5 rounded-l border border-error/20 leading-tight">
+                                    {{ log.error_summary|default:log.error_message|truncatechars:60 }}
+                                </span>
+                                <button @click="expanded = true"
+                                        class="px-1.5 py-1.5 rounded-r border border-l-0 border-error/20 bg-error/10 text-error hover:bg-error/20 transition-colors text-[10px] font-bold leading-none"
+                                        title="Show technical details">▼</button>
+                            </div>
+                            {# --- Expanded: full technical error --- #}
+                            <div x-show="expanded" x-cloak class="space-y-1.5">
+                                {# Summary line #}
+                                <div class="flex items-start gap-1.5 text-[11px]">
+                                    <span class="text-error font-semibold whitespace-nowrap mt-0.5">⚠</span>
+                                    <span class="text-error font-medium leading-snug">{{ log.error_summary|default:log.error_message|truncatechars:80 }}</span>
+                                </div>
+                                {# Technical details #}
+                                <details class="text-[10px]">
+                                    <summary class="cursor-pointer text-error/50 hover:text-error/80 font-semibold transition-colors">
+                                        Technical details
+                                    </summary>
+                                    <pre class="mt-1.5 text-error/70 bg-base-300 rounded-lg p-2.5 border border-base-content/10 leading-relaxed whitespace-pre-wrap overflow-x-auto max-w-[260px] font-mono text-[10px]">{{ log.error_message }}</pre>
+                                </details>
+                                <button @click="expanded = false"
+                                        class="text-[10px] text-error/50 hover:text-error font-bold transition-colors">
+                                    ▲ Collapse
+                                </button>
+                            </div>
+                        </div>
                     {% else %}
                         <span class="opacity-30">—</span>
                     {% endif %}
@@ -39,3 +67,8 @@
         </tbody>
     </table>
 </div>
+
+<style>
+    /* Alpine.js cloak — hides expanding content before JS loads */
+    [x-cloak] { display: none !important; }
+</style>

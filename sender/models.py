@@ -21,7 +21,7 @@ class Campaign(models.Model):
     message = models.TextField()
     image = models.ImageField(upload_to='campaign_images/', null=True, blank=True)
     created_at = models.DateTimeField(default=timezone.now)
-    status = models.CharField(max_length=50, default='running') # running, completed
+    status = models.CharField(max_length=50, default='running', db_index=True) # running, completed
 
     def save(self, *args, **kwargs):
         if not self.title:
@@ -37,7 +37,7 @@ class CampaignLog(models.Model):
     ]
     campaign = models.ForeignKey(Campaign, on_delete=models.CASCADE, related_name='logs')
     contact = models.ForeignKey(Contact, on_delete=models.CASCADE)
-    status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='pending')
+    status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='pending', db_index=True)
     error_message = models.TextField(blank=True, null=True)
     sent_at = models.DateTimeField(null=True, blank=True)
 

@@ -39,6 +39,56 @@ from .schemas import (
 PAGE_SIZE = 8
 
 
+def _summarize_error(error: str | None) -> str:
+    """Convert a verbose technical error into a one-line human-readable summary.
+
+    Each summary is short enough to fit in the collapsed table cell so
+    non-developer users can quickly understand what happened.  The original
+    full error is still available when the row is expanded.
+    """
+    if not error:
+        return ""
+    err_lower = error.lower()
+
+    # Playwright overlay / actionability timeouts
+    if "intercepts pointer events" in err_lower or (
+        "locator.click" in err_lower and "timeout" in err_lower
+    ):
+        return "WhatsApp interface blocked the action — try again"
+
+    # Generic timeouts
+    if "timeout" in err_lower and "chat did not load" in err_lower:
+        return "Chat page failed to load — number may be invalid"
+    if "timeout" in err_lower:
+        return "WhatsApp Web took too long to respond"
+
+    # Number errors
+    if "number not on whatsapp" in err_lower:
+        return "Number not registered on WhatsApp"
+    if "invalid" in err_lower and "phone" in err_lower:
+        return "Phone number appears to be invalid"
+
+    # Browser / connectivity
+    if "target closed" in err_lower:
+        return "Browser session was closed unexpectedly"
+    if "net::" in err_lower or "connection refused" in err_lower:
+        return "Network error — check your internet connection"
+    if "navigation" in err_lower and "failed" in err_lower:
+        return "Could not open WhatsApp Web — connection issue"
+
+    # Locator/fill failures (generic)
+    if "locator" in err_lower and "timeout" in err_lower:
+        return "Could not interact with WhatsApp Web in time"
+
+    # Fallback: first meaningful line, capped at 80 chars
+    first_line = error.split("\n")[0].strip()
+    # Strip common prefixes like traceback framing
+    first_line = first_line.rstrip(",")
+    if len(first_line) > 80:
+        return first_line[:77] + "..."
+    return first_line if first_line else "Unknown error"
+
+
 class DuplicatePhoneError(Exception):
     """Raised when a phone number already belongs to another contact."""
 
@@ -199,9 +249,13 @@ def _get_live_stats(campaign_id: int) -> LiveStatsOut:
     qs = CampaignLog.objects.filter(campaign_id=campaign_id)
     total = qs.count()
     sent = qs.filter(status="sent").count()
-    failed = qs.filter(status__in=["failed", "no_whatsapp"]).count()
+    failed = qs.filter(status="failed").count()
+    no_whatsapp = qs.filter(status="no_whatsapp").count()
     pending = qs.filter(status="pending").count()
-    return LiveStatsOut(total=total, sent=sent, failed=failed, pending=pending)
+    return LiveStatsOut(
+        total=total, sent=sent, failed=failed,
+        no_whatsapp=no_whatsapp, pending=pending,
+    )
 
 
 def _list_campaigns(f: ReportFilterIn) -> tuple[list[CampaignOut], PageInfo]:
@@ -251,6 +305,7 @@ def _get_campaign_logs(campaign_id: int) -> list[CampaignLogOut]:
             id=log.id,
             status=log.status,
             error_message=log.error_message,
+            error_summary=_summarize_error(log.error_message),
             sent_at=log.sent_at,
             contact_name=log.contact.name,
             contact_phone=log.contact.phone_number,

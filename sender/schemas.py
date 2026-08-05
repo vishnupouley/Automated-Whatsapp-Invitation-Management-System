@@ -186,6 +186,7 @@ class CampaignLogOut(BaseModel):
     id: int
     status: str
     error_message: str | None = None
+    error_summary: str = ""
     sent_at: datetime | None = None
     contact_name: str
     contact_phone: str
@@ -209,6 +210,7 @@ class LiveStatsOut(BaseModel):
     total: int
     sent: int
     failed: int
+    no_whatsapp: int = 0
     pending: int
 
     @property
