@@ -138,3 +138,4 @@ env.bak/
 venv.bak/
 
 wa_session_playwright/
+/.freebuff/
